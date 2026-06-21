@@ -1,0 +1,13 @@
+{
+  "name": "vocal-strain-dataset-pipeline",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev:api": "uv run uvicorn apps.api.app.main:app --reload --host 0.0.0.0 --port 8000",
+    "dev:reviewer": "pnpm --dir apps/reviewer dev",
+    "build:reviewer": "pnpm --dir apps/reviewer build"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

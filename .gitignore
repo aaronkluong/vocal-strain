@@ -1,0 +1,32 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Local data/audio
+/data/raw/*
+/data/isolated/*
+/data/clips/*
+/data/exports/*
+/data/reviews/*
+!/data/raw/.gitkeep
+!/data/isolated/.gitkeep
+!/data/clips/.gitkeep
+!/data/exports/.gitkeep
+!/data/reviews/.gitkeep
+
+# OS
+.DS_Store
