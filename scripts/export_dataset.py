@@ -1,23 +1,26 @@
-from __future__ import annotations
-
-from pathlib import Path
-import sys
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
 import argparse
 
-from pipeline.export import export_dataset
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Export reviewed clips to CSV or JSONL.")
-    parser.add_argument("--format", choices=["csv", "jsonl"], default="csv")
-    args = parser.parse_args()
-    out = export_dataset(args.format)
-    print(f"Exported dataset to {out}")
+from pipeline.export import export_calibration_ratings, export_dataset
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Export canonical dataset manifests.")
+    parser.add_argument("--format", choices=("csv", "jsonl"), default="csv")
+    parser.add_argument(
+        "--category",
+        choices=(
+            "all",
+            "reviewed",
+            "training-eligible",
+            "rejected",
+            "missing-metadata",
+            "conflicts",
+            "calibration-ratings",
+        ),
+        default="all",
+    )
+    args = parser.parse_args()
+    if args.category == "calibration-ratings":
+        print(export_calibration_ratings(args.format))
+    else:
+        print(export_dataset(args.format, args.category))

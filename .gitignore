@@ -8,6 +8,7 @@ __pycache__/
 
 # Node
 node_modules/
+.pnpm-store/
 dist/
 .vite/
 
@@ -22,11 +23,26 @@ dist/
 /data/clips/*
 /data/exports/*
 /data/reviews/*
+/data/archive_v1/*
+/data/incoming/*
+/data/originals/*
+/data/processed/*
+/data/rejected/*
+/data/manifests/*
+/data/databases/*
+/data/data/
 !/data/raw/.gitkeep
 !/data/isolated/.gitkeep
 !/data/clips/.gitkeep
 !/data/exports/.gitkeep
 !/data/reviews/.gitkeep
+!/data/archive_v1/.gitkeep
+!/data/incoming/.gitkeep
+!/data/originals/.gitkeep
+!/data/processed/.gitkeep
+!/data/rejected/.gitkeep
+!/data/manifests/.gitkeep
+!/data/databases/.gitkeep
 
 # OS
 .DS_Store

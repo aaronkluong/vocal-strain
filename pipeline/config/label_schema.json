@@ -1,61 +1,14 @@
 {
-  "version": "0.2.0",
-  "score_scale": {
-    "min": 0,
-    "max": 4,
-    "description": "0 = low/absent, 4 = high/very clear. Breath support, projection, vocal focus, and separation quality are positive scales where higher is better."
-  },
+  "dataset_schema_version": "2.0.0",
+  "annotation_guide_version": "1.0.0",
+  "processing_pipeline_version": "1.0.0",
+  "score_scale": {"min": 0, "max": 4},
   "labels": [
-    {
-      "name": "strain",
-      "display_name": "Strain",
-      "description": "Perceived vocal tension, pressed phonation, harshness, or effort. Higher means more strain.",
-      "low_label": "Not strained",
-      "high_label": "Very strained"
-    },
-    {
-      "name": "nasality",
-      "display_name": "Nasality",
-      "description": "Degree to which the tone sounds nasal or mask-focused. Higher means more nasal.",
-      "low_label": "Not nasal",
-      "high_label": "Very nasal"
-    },
-    {
-      "name": "pitch_instability",
-      "display_name": "Pitch Instability",
-      "description": "Wobble, uncontrolled pitch drift, cracking, or unstable intonation. Higher means more unstable.",
-      "low_label": "Stable pitch",
-      "high_label": "Very unstable"
-    },
-    {
-      "name": "breath_support",
-      "display_name": "Breath Support",
-      "description": "Perceived steadiness and support of airflow. Higher means stronger/better support.",
-      "low_label": "Weak support",
-      "high_label": "Strong support"
-    },
-    {
-      "name": "projection",
-      "display_name": "Projection",
-      "description": "How strongly the voice carries or projects without sounding swallowed. Higher means stronger projection.",
-      "low_label": "Low projection",
-      "high_label": "Strong projection"
-    },
-    {
-      "name": "vocal_focus",
-      "display_name": "Vocal Focus",
-      "description": "How centered, clear, and focused the tone sounds. Higher means more focused.",
-      "low_label": "Unfocused",
-      "high_label": "Very focused"
-    }
+    {"name": "strain", "display_name": "Strain", "low_label": "Not strained", "high_label": "Highly strained"},
+    {"name": "nasality", "display_name": "Nasality", "low_label": "Not nasal", "high_label": "Highly nasal"},
+    {"name": "breath_support", "display_name": "Breath support", "low_label": "Very weak support", "high_label": "Very strong support"},
+    {"name": "projection", "display_name": "Perceived projection", "low_label": "Low perceived projection", "high_label": "High perceived projection"},
+    {"name": "vocal_focus", "display_name": "Vocal focus", "low_label": "Very diffuse", "high_label": "Very focused"}
   ],
-  "quality_labels": [
-    {
-      "name": "separation_quality",
-      "display_name": "Separation Quality",
-      "description": "How clean the isolated vocal/audio clip is. Higher means cleaner separation and easier expert judgment.",
-      "low_label": "Unusable",
-      "high_label": "Very clean"
-    }
-  ]
+  "reviewer_confidence": ["low", "medium", "high"]
 }

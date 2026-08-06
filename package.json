@@ -5,7 +5,12 @@
   "scripts": {
     "dev:api": "uv run uvicorn apps.api.app.main:app --reload --host 0.0.0.0 --port 8000",
     "dev:reviewer": "pnpm --dir apps/reviewer dev",
-    "build:reviewer": "pnpm --dir apps/reviewer build"
+    "build:reviewer": "pnpm --dir apps/reviewer build",
+    "test": "uv run pytest",
+    "lint": "uv run ruff check .",
+    "format": "uv run ruff format .",
+    "format:check": "uv run ruff format --check .",
+    "validate:data": "uv run python -m scripts.validate_dataset"
   },
   "engines": {
     "node": ">=20"

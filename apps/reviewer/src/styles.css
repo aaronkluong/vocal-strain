@@ -12,7 +12,7 @@ main {
   padding: 40px 20px;
 }
 
-header, .clip-meta, .actions, .score-row, .progress-card, .nav-row {
+header, .clip-meta, .actions, .score-row, .progress-card, .nav-row, .playback-row {
   display: flex;
   justify-content: space-between;
   gap: 20px;
@@ -31,7 +31,7 @@ h2 { font-size: 22px; margin-bottom: 8px; }
   margin-bottom: 6px;
 }
 
-.card, .notice, .progress-card {
+.card, .notice, .progress-card, .reviewer-card {
   background: white;
   border: 1px solid #e5ded4;
   border-radius: 20px;
@@ -49,6 +49,12 @@ h2 { font-size: 22px; margin-bottom: 8px; }
   color: #5c3b16;
   background: #fff7e8;
 }
+
+.reviewer-card, .add-reviewer { display: flex; gap: 16px; align-items: end; justify-content: space-between; }
+.reviewer-card label, .add-reviewer label { margin: 0; }
+.playback-row { justify-content: flex-start; flex-wrap: wrap; margin-bottom: 12px; }
+.flag-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+kbd { color: #74685f; font-size: 11px; }
 
 .muted { color: #74685f; }
 .audio { width: 100%; margin: 24px 0 12px; }
@@ -131,7 +137,7 @@ label {
   font-weight: 700;
 }
 
-input, textarea {
+input, textarea, select {
   border: 1px solid #d8cfc3;
   border-radius: 12px;
   padding: 12px;
@@ -144,9 +150,10 @@ textarea { min-height: 96px; resize: vertical; }
 .reviewer-name { max-width: 320px; }
 
 @media (max-width: 760px) {
-  header, .clip-meta, .actions, .score-row, .progress-card {
+  header, .clip-meta, .actions, .score-row, .progress-card, .reviewer-card, .add-reviewer {
     flex-direction: column;
     align-items: stretch;
   }
   .scale-wrap { min-width: 0; }
+  .flag-grid { grid-template-columns: 1fr; }
 }

@@ -1,219 +1,140 @@
-# Vocal Strain Dataset Pipeline
+# Vocal Dataset Pipeline
 
-A local-first dataset creation tool for building a labeled vocal-quality dataset from songs or raw audio.
+A local-first system for safely ingesting, processing, reviewing, validating, and exporting short solo-singing recordings. Experts rate five perceived audio qualities: strain, nasality, breath support, perceived projection, and vocal focus. Ratings are descriptive, not medical diagnoses.
 
-The repo supports:
+## Architecture
 
-- ingesting source audio files
-- optional vocal isolation using Demucs
-- clip generation with ffmpeg
-- expert review in a browser UI
-- labels for strain, nasality, pitch instability, and breath support
-- separation-quality scoring
-- SQLite-backed review storage
-- CSV/JSONL dataset export
+- `pipeline/`: SQLite schema, safe audio ingestion, clip planning, splits, exports, validation, calibration, and safety helpers.
+- `apps/api/`: FastAPI service with reviewer-scoped review progress.
+- `apps/reviewer/`: React/Vite review interface.
+- `scripts/`: explicit command-line entry points.
+- `tests/`: schema, workflow, safety, split, export, and validation tests.
+- `docs/`: annotation, versioning, operations, and collection guidance.
 
-> This is a research/data tooling repo. Only use audio you have the rights or permission to process.
+## Setup and start
 
-## Tech stack
-
-- Python 3.11+
-- FastAPI backend
-- SQLite database
-- React + Vite reviewer UI
-- ffmpeg for audio conversion/clipping
-- optional external Demucs command for vocal isolation
-- uv for Python env management
-- pnpm for frontend packages
-
-## Repo layout
-
-```text
-vocal-strain-dataset-pipeline/
-├── apps/
-│   ├── api/              # FastAPI backend
-│   └── reviewer/         # React review UI
-├── pipeline/             # ingest, isolate, clip, export logic
-├── data/
-│   ├── raw/              # put original source audio here
-│   ├── isolated/         # isolated vocals land here
-│   ├── clips/            # generated review clips land here
-│   ├── reviews/          # SQLite db lives here
-│   └── exports/          # CSV / JSONL exports
-├── scripts/              # command-line utilities
-├── docs/                 # operating guides
-└── tests/
-```
-
-## Install
-
-From the repo root:
+Requires Python 3.11, ffmpeg/ffprobe, Node 20+, uv, and pnpm.
 
 ```bash
-uv sync
+uv sync --all-extras
 pnpm install
+uv run python -m scripts.doctor
+uv run python -m scripts.create_database
 ```
 
-If `uv sync` complains because the lockfile is missing, run:
+Start the API and reviewer in separate terminals:
 
 ```bash
-uv lock
-uv sync
-```
-
-## Start the backend
-
-```bash
-uv run uvicorn apps.api.app.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-Open API docs:
-
-```text
-http://localhost:8000/docs
-```
-
-## Start the reviewer UI
-
-In a second terminal:
-
-```bash
-cd apps/reviewer
-pnpm dev
-```
-
-Open:
-
-```text
-http://localhost:5173
-```
-
-
-## v0.3 notes
-
-This version intentionally removes `librosa`, `numba`, `llvmlite`, `torch`, and default Demucs installs from the base environment. The reviewer app only needs FastAPI, SQLite, ffmpeg, and React. This avoids build failures on Intel Macs.
-
-For quick testing, use:
-
-```bash
-uv sync
-pnpm install
-uv run python scripts/doctor.py
-uv run python scripts/register_raw_audio.py
-uv run python scripts/make_clips.py --clip-seconds 8 --hop-seconds 60 --max-clips-per-track 20
 pnpm dev:api
-```
-
-Then in a second terminal:
-
-```bash
 pnpm dev:reviewer
 ```
 
-## Basic workflow
+Open `http://localhost:5173`. The UI preserves reviewer-specific progress, resumes at the next unreviewed clip, supports prior-review editing, skips, filters, unsaved-change warnings, and keyboard playback/navigation.
 
-### 1. Add audio
-
-Place source audio files in:
+## Data layout
 
 ```text
-data/raw/
+data/
+├── archive_v1/   # explicit-only copies of legacy assets
+├── incoming/     # files awaiting safe ingestion
+├── originals/    # immutable copies made during ingestion
+├── processed/    # generated 16 kHz mono PCM WAV files
+├── rejected/     # reserved for explicitly managed rejected assets
+├── manifests/    # generated CSV/JSONL exports and reports
+└── databases/    # generated v2 SQLite database and backups
 ```
 
-Supported by ffmpeg: `.wav`, `.mp3`, `.m4a`, `.flac`, `.aac`, etc.
+Legacy `data/raw`, `data/clips`, and `data/reviews` remain in place. No command moves them automatically.
 
-### 2. Register raw tracks
+## Ingest audio
+
+Accepted input is WAV, FLAC, MP3, M4A, or AAC. Always preview first:
 
 ```bash
-uv run python scripts/register_raw_audio.py
+uv run python -m scripts.ingest_audio data/incoming --source-type direct_submission --singer-id singer-001 --performance-id performance-001 --consent-status obtained --dry-run
+uv run python -m scripts.ingest_audio data/incoming --source-type direct_submission --singer-id singer-001 --performance-id performance-001 --consent-status obtained
 ```
 
-This creates track records in the local SQLite database.
+Ingestion hashes files for idempotency, preserves source format/sample rate metadata, copies originals without changing them, detects silence and likely clipping, and generates a separate 16 kHz mono PCM WAV. It does not apply loudness normalization. If normalization is ever needed for a separate experiment, version it as a new processing pipeline and never replace prior files.
 
-### 3. Optional: isolate vocals
-
-Demucs is not installed by default because the PyTorch stack can be painful on Intel Macs. For v1, use raw audio or pre-isolated vocals. Later, install Demucs in a separate compatible environment, make sure the `demucs` command is available on PATH, then run:
+Long recordings are clipped by previewing content-aware proposals before writing:
 
 ```bash
-uv run python scripts/isolate_vocals.py
+uv run python -m scripts.create_clips PARENT_CLIP_ID --clip-length 10 --overlap 0
+uv run python -m scripts.create_clips PARENT_CLIP_ID --start 12 --end 42 --clip-length 10 --write
 ```
 
-If you already have isolated vocal stems, place them in `data/isolated/` and register them manually through the API later.
+## Metadata and rights
 
-### 4. Generate clips
+The canonical clip record includes pseudonymous singer, performance, song and source IDs; original/processed filenames and paths; timestamps and duration; recording/device/microphone/style/language/accompaniment fields; source URL and attribution; license, consent and commercial-use status; processing/rejection state; split; hashes; and schema/processing timestamps and versions.
+
+Never use a real name as `singer_id`. Never invent a license. Unknown license or consent is not eligible for commercial training. See [the collection checklist](docs/DATA_COLLECTION_CHECKLIST.md).
+
+## Reviewers and annotation
+
+Create the first reviewer:
 
 ```bash
-uv run python scripts/make_clips.py --clip-seconds 8 --hop-seconds 60 --max-clips-per-track 20
+uv run python -m scripts.create_reviewer "Reviewer 001" --experience-level expert
 ```
 
-This slices audio into reviewable clips and writes records to the database.
+Each reviewer can have one active review per clip and annotation version. Multiple experts can review the same clip. Ratings are integer 0–4 and confidence is low/medium/high. Unusable reviews require structured reasons. Read [the annotation guide](docs/ANNOTATION_GUIDE.md) before labeling.
 
-### 5. Review clips
-
-Start backend and frontend, then review clips in the browser.
-
-The expert scores:
-
-- strain
-- nasality
-- pitch instability
-- breath support
-- projection
-- vocal focus
-- separation quality
-- usability
-- notes/comments
-
-### 6. Export dataset
+Calibration batches provide a normal first pass and a separately shuffled repeat pass whose queue does not reveal earlier ratings:
 
 ```bash
-uv run python scripts/export_dataset.py --format csv
-uv run python scripts/export_dataset.py --format jsonl
+uv run python -m scripts.create_calibration_batch baseline CLIP_ID_1 CLIP_ID_2 --seed 2026
 ```
 
-Exports appear in:
+## Splits, validation, and exports
 
-```text
-data/exports/
-```
-
-## Label scale
-
-Default score scale is 0–4.
-
-```text
-0 = none / absent / unusable
-1 = weak / barely present
-2 = moderate / noticeable
-3 = strong / clear
-4 = extreme / very clear
-```
-
-For `breath_support`, higher means stronger/better support by default. If you want the opposite, edit `pipeline/config/label_schema.json`.
-
-## GitHub upload flow
-
-Create an empty GitHub repo, then from this folder:
+Generate a reproducible 70/15/15 singer-held-out split. The command refuses existing assignments unless regeneration is explicit:
 
 ```bash
-git init
-git add .
-git commit -m "Initial vocal strain dataset pipeline"
-git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/vocal-strain-dataset-pipeline.git
-git push -u origin main
+uv run python -m scripts.generate_splits --seed 2026
+uv run python -m scripts.validate_dataset --json data/manifests/validation-report.json
 ```
 
-Then pull into VS Code elsewhere:
+Validation reports counts, distributions, missing metadata, rights problems, duplicates, disagreements, and singer/performance leakage.
+
+Canonical CSV and JSONL categories are `all`, `reviewed`, `training-eligible`, `rejected`, `missing-metadata`, `conflicts`, and `calibration-ratings`:
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/vocal-strain-dataset-pipeline.git
-cd vocal-strain-dataset-pipeline
-code .
+uv run python -m scripts.export_dataset --category training-eligible --format jsonl
 ```
 
-## Notes
+Exports use reviewer IDs rather than reviewer display names and include metadata, labels, flags, rights, split, and versions.
 
-- `data/raw`, `data/isolated`, `data/clips`, and `data/exports` are gitignored except for `.gitkeep` files.
-- Do not commit copyrighted audio files.
-- For real experiments, keep a separate private storage bucket or external drive for audio assets.
+## Database safety and migration
+
+The v2 database defaults to `data/databases/dataset_v2.sqlite`; the legacy database is not opened or changed during normal v2 setup.
+
+```bash
+# Preview legacy migration, then explicitly apply to a new destination
+uv run python -m scripts.migrate_database
+uv run python -m scripts.migrate_database --apply
+
+# Back up v2
+uv run python -m scripts.backup_database
+
+# Show legacy archive copies, then explicitly copy them (never moves originals)
+uv run python -m scripts.archive_v1 --confirm-archive --dry-run
+uv run python -m scripts.archive_v1 --confirm-archive
+
+# Development-only recreation: preview, then explicitly confirm
+uv run python -m scripts.recreate_database --confirm-delete-database --dry-run
+uv run python -m scripts.recreate_database --confirm-delete-database
+```
+
+Recreation prints and validates the exact database path, backs up by default, and never deletes audio. Do not run it against valuable review data.
+
+## Development checks
+
+```bash
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+pnpm build:reviewer
+```
+
+Next collection steps are to identify public solo-singing sources, verify their actual licenses and attribution terms, record source metadata, and ingest only after rights review. This repository does not download or scrape those sources.
